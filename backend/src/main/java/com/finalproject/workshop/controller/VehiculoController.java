@@ -1,8 +1,8 @@
 package com.finalproject.workshop.controller;
 
+import com.finalproject.workshop.exception.Paginacion;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,8 +30,8 @@ public class VehiculoController {
 
     // GET ?placa=&page=0&size=10 -> 200
     @GetMapping
-    public Page<VehiculoResponse> listar(@RequestParam(required = false) String placa, Pageable pageable) {
-        return vehiculoService.listar(placa, pageable);
+    public Page<VehiculoResponse> listar(@RequestParam(required = false) String placa, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+        return vehiculoService.listar(placa, Paginacion.crear(page, size));
     }
 
     // GET /{id} -> 200 | 404

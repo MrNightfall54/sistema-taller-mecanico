@@ -1,44 +1,81 @@
 package com.finalproject.workshop.service;
 
-import java.util.List;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.finalproject.workshop.dto.*;
+import com.finalproject.workshop.entity.*;
+import com.finalproject.workshop.repository.*;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
-import com.finalproject.workshop.dto.VehiculoRequest;
-import com.finalproject.workshop.dto.VehiculoResponse;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+
+import java.util.List;
+import java.time.Year;
 
 @Service
+@Transactional
 public class VehiculoService {
+    private final VehiculoRepository repo;
+    private final ClienteRepository clientes;
 
-    // TODO: inyectar el repositorio por el constructor
-
-    public Page<VehiculoResponse> listar(String placa, Pageable pageable) {
-        // TODO: filtrar por placa
-        throw new UnsupportedOperationException("Falta implementar listar");
+    public VehiculoService(VehiculoRepository repo, ClienteRepository clientes) {
+        this.repo = repo;
+        this.clientes = clientes;
     }
 
+    private Vehiculo buscar(Long id) {
+        return repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vehiculo no existe"));
+    }
+
+    private VehiculoResponse respuesta(Vehiculo e) {
+        return new VehiculoResponse(e.getId(), e.getCliente().getId(), e.getCliente().getNombres(), e.getPlaca(), e.getMarca(), e.getModelo(), e.getAnio(), e.getColor(), e.getCombustible());
+    }
+
+    private String txt(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<VehiculoResponse> listar(String placa, Pageable p) {
+        return repo.findByPlacaContainingIgnoreCase(txt(placa), p).map(this::respuesta);
+    }
+
+    @Transactional(readOnly = true)
     public VehiculoResponse obtener(Long id) {
-        // TODO: buscar por id; si no existe, responder 404
-        throw new UnsupportedOperationException("Falta implementar obtener");
+        return respuesta(buscar(id));
     }
 
-    public VehiculoResponse crear(VehiculoRequest request) {
-        // TODO: el cliente existe; placa única (409); año no futuro
-        throw new UnsupportedOperationException("Falta implementar crear");
+    private void aplicar(Vehiculo e, VehiculoRequest r) {
+        String valor = r.placa().trim().toUpperCase(java.util.Locale.ROOT);
+        if (!valor.matches("[A-Z0-9]{2,4}-?[A-Z0-9]{2,4}"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Placa inválida");
+        if (r.anio() != null && r.anio() > Year.now().getValue())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Año futuro");
+        e.setCliente(clientes.findById(r.clienteId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no existe")));
+        if (e.getId() == null ? repo.existsByPlacaIgnoreCase(valor) : repo.existsByPlacaIgnoreCaseAndIdNot(valor, e.getId()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "placa duplicado");
+        e.setPlaca(valor);
+        e.setMarca(r.marca());
+        e.setModelo(r.modelo());
+        e.setAnio(r.anio());
+        e.setColor(r.color());
+        e.setCombustible(r.combustible());
     }
 
-    public VehiculoResponse actualizar(Long id, VehiculoRequest request) {
-        // TODO: 404 si no existe; mismas reglas que al crear
-        throw new UnsupportedOperationException("Falta implementar actualizar");
+    public VehiculoResponse crear(VehiculoRequest r) {
+        Vehiculo e = new Vehiculo();
+        aplicar(e, r);
+        return respuesta(repo.saveAndFlush(e));
+    }
+
+    public VehiculoResponse actualizar(Long id, VehiculoRequest r) {
+        Vehiculo e = buscar(id);
+        aplicar(e, r);
+        return respuesta(repo.saveAndFlush(e));
     }
 
     public void eliminar(Long id) {
-        // TODO: 404 si no existe
-        throw new UnsupportedOperationException("Falta implementar eliminar");
-    }
-
-    public List<VehiculoResponse> listarPorCliente(Long clienteId) {
-        // TODO: 404 si el cliente no existe
-        throw new UnsupportedOperationException("Falta implementar listarPorCliente");
+        repo.delete(buscar(id));
+        repo.flush();
     }
 }
