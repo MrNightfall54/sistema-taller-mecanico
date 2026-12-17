@@ -33,8 +33,8 @@ public class RepuestoController {
     public Page<RepuestoResponse> listar(@RequestParam(required = false) String buscar,
                                          @RequestParam(required = false) String categoria,
                                          @RequestParam(defaultValue = "false") boolean stockBajo,
-                                         Pageable pageable) {
-        return repuestoService.listar(buscar, categoria, stockBajo, pageable);
+                                         @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+        return repuestoService.listar(buscar, categoria, stockBajo, com.finalproject.workshop.exception.Paginacion.crear(page, size));
     }
 
     // GET /{id} -> 200 | 404
