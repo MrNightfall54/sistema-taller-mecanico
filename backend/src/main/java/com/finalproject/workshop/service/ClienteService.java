@@ -9,16 +9,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
-import java.util.List;
-import java.time.Year;
-
 @Service
 @Transactional
 public class ClienteService {
+
     private final ClienteRepository repo;
 
-    public ClienteService(ClienteRepository repo) {
+    private final VehiculoRepository vehiculos;
+
+    public ClienteService(ClienteRepository repo, VehiculoRepository vehiculos) {
         this.repo = repo;
+        this.vehiculos = vehiculos;
     }
 
     private Cliente buscar(Long id) {
@@ -71,6 +72,9 @@ public class ClienteService {
 
     public void eliminar(Long id) {
         Cliente e = buscar(id);
+        if (vehiculos.existsByClienteId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cliente tiene vehículos asociados");
+        }
         repo.delete(e);
         repo.flush();
     }
