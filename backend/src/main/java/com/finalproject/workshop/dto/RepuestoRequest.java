@@ -1,6 +1,7 @@
 package com.finalproject.workshop.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -13,6 +14,6 @@ public record RepuestoRequest(
         @Size(max = 50) String categoria,
         @NotNull @PositiveOrZero Integer stock,
         @NotNull @PositiveOrZero Integer stockMinimo,
-        @NotNull @Positive BigDecimal precioVenta
+        @NotNull @Positive @Digits(integer = 8, fraction = 2) BigDecimal precioVenta
 ) {
 }

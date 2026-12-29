@@ -2,7 +2,9 @@ package com.finalproject.workshop.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.finalproject.workshop.exception.Paginacion;
+import com.finalproject.workshop.dto.VehiculoResponse;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,14 +35,19 @@ public class ClienteController {
 
     // GET ?buscar=&page=0&size=10 -> 200
     @GetMapping
-    public Page<ClienteResponse> listar(@RequestParam(required = false) String buscar, Pageable pageable) {
-        return clienteService.listar(buscar, pageable);
+    public Page<ClienteResponse> listar(@RequestParam(required = false) String buscar, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+        return clienteService.listar(buscar, Paginacion.crear(page, size));
     }
 
     // GET /{id} -> 200 | 404
     @GetMapping("/{id}")
     public ClienteResponse obtener(@PathVariable Long id) {
         return clienteService.obtener(id);
+    }
+
+    @GetMapping("/{id}/vehiculos")
+    public List<VehiculoResponse> listarVehiculos(@PathVariable Long id) {
+        return vehiculoService.listarPorCliente(id);
     }
 
     // POST -> 201 | 400 | 409

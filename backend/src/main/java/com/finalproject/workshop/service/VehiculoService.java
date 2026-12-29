@@ -9,8 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
-import java.util.List;
 import java.time.Year;
+import java.util.List;
 
 @Service
 @Transactional
@@ -60,6 +60,14 @@ public class VehiculoService {
         e.setAnio(r.anio());
         e.setColor(r.color());
         e.setCombustible(r.combustible());
+    }
+
+    @Transactional(readOnly = true)
+    public List<VehiculoResponse> listarPorCliente(Long clienteId) {
+        if (!clientes.existsById(clienteId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no existe");
+        }
+        return repo.findByClienteId(clienteId).stream().map(this::respuesta).toList();
     }
 
     public VehiculoResponse crear(VehiculoRequest r) {
